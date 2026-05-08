@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}EduSense - Live Transcript{% endblock %}
+
+{% block extra_css %}
+<style>
+  .live-hero h1 {
+    margin: 0 0 6px;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+
+  .live-kicker {
+    display: inline-flex;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(15, 118, 110, 0.08);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  #liveTranscriptBox {
+    min-height: 280px;
+    white-space: pre-wrap;
+    line-height: 1.7;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.72);
+    padding: 18px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-card live-hero">
+  <div class="live-kicker">Real-time capture</div>
+  <h1>Live Lecture Transcript</h1>
+  <p class="muted" style="margin:0;">Stream 5-second audio chunks to EduSense and watch the transcript grow in real time.</p>
+</section>
+
+<section class="page-card">
+  <div class="row">
+    <button type="button" id="startLiveBtn" class="btn primary">Start Live Transcript</button>
+    <button type="button" id="stopLiveBtn" class="btn danger" disabled>Stop</button>
+    <span id="liveStatus" class="muted"></span>
+  </div>
+
+  <div class="grid-2" style="margin-top:14px;">
+    <div>
+      <label class="label" for="liveLanguageSelect">Language</label>
+      <select id="liveLanguageSelect" class="select">
+        <option value="auto" selected>Auto Detect</option>
+        <option value="en">English</option>
+        <option value="ml">Malayalam</option>
+        <option value="ta">Tamil</option>
+        <option value="hi">Hindi</option>
+      </select>
+    </div>
+
+    <div>
+      <label class="label" for="liveModelSelect">Whisper Model</label>
+      <select id="liveModelSelect" class="select">
+        <option value="auto" selected>Auto</option>
+        <option value="base">Base</option>
+        <option value="small">Small</option>
+      </select>
+    </div>
+  </div>
+</section>
+
+<section class="page-card">
+  <h2 class="section-title">Transcript Feed</h2>
+  <div id="liveTranscriptBox">Transcript will appear here...</div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='record.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,30 @@
+<section class="page-card" id="lecture-recorder">
+  <h2 class="section-title">Record Lecture</h2>
+  <p class="section-subtitle">Capture audio in the browser and upload it as `audio/webm`.</p>
+
+  <div class="row">
+    <button type="button" id="startBtn" class="btn primary">Record Lecture</button>
+    <button type="button" id="stopBtn" class="btn danger" disabled>Stop</button>
+    <span id="recordStatus" class="muted"></span>
+  </div>
+
+  <div style="margin-top:12px;">
+    <label class="label" for="lectureName">Lecture Name</label>
+    <input type="text" id="lectureName" class="input" placeholder="Operating Systems - Day 1">
+  </div>
+
+  <div style="margin-top:12px;">
+    <label class="label" for="output_language">Output Language</label>
+    <select id="output_language" class="select">
+      <option value="en">English</option>
+      <option value="ml">Malayalam</option>
+      <option value="ta">Tamil</option>
+      <option value="hi">Hindi</option>
+    </select>
+  </div>
+
+  <h3 style="margin:16px 0 8px; font-size:15px;">Saved Recordings</h3>
+  <div id="recordingsList" class="recordings-list"></div>
+</section>
+
+<script src="{{ url_for('static', filename='record.js') }}"></script>

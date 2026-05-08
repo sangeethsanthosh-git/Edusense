@@ -1,0 +1,633 @@
+{% extends "base.html" %}
+
+{% block title %}EduSense - Home{% endblock %}
+
+{% block extra_css %}
+<style>
+  .hero-shell {
+    position: relative;
+    overflow: hidden;
+    padding: 30px;
+  }
+
+  .hero-shell::before {
+    content: "";
+    position: absolute;
+    right: -70px;
+    bottom: -90px;
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(234, 88, 12, 0.2), transparent 62%);
+    pointer-events: none;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(15, 118, 110, 0.08);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .home-hero h1 {
+    margin: 0 0 10px;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: clamp(2.25rem, 4vw, 4rem);
+    font-weight: 700;
+    line-height: 0.96;
+    letter-spacing: -0.05em;
+  }
+
+  .home-hero p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 17px;
+    max-width: 720px;
+  }
+
+  .hero-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 22px;
+  }
+
+  .metric-card {
+    padding: 16px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(122, 95, 65, 0.12);
+  }
+
+  .metric-card strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 1.4rem;
+    font-family: "Space Grotesk", sans-serif;
+  }
+
+  .split-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+
+  .workspace-badge {
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(234, 88, 12, 0.08);
+    color: var(--primary-strong);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  #input_text {
+    min-height: 320px;
+    max-height: 460px;
+    overflow: auto;
+  }
+
+  .recordings-list {
+    margin-top: 12px;
+    max-height: 360px;
+    overflow: auto;
+    padding-right: 4px;
+  }
+
+  .record-item {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.72);
+    padding: 14px;
+    margin-bottom: 10px;
+    animation: fadeInRecord 0.25s ease;
+  }
+
+  @keyframes fadeInRecord {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .result-block {
+    max-height: 380px;
+    overflow: auto;
+    white-space: pre-wrap;
+    line-height: 1.6;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.66);
+  }
+
+  .field-gap {
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .hero-metrics {
+      grid-template-columns: 1fr;
+    }
+
+    .split-head {
+      flex-direction: column;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-card home-hero hero-shell">
+  <div class="hero-eyebrow">Lecture AI Workspace</div>
+  <h1 data-dynamic-greeting>Good Morning</h1>
+  <p>Turn raw lecture material into clear notes, multilingual answers, and ready-to-study chat sessions from one focused workspace.</p>
+
+  <div class="hero-metrics">
+    <div class="metric-card">
+      <strong>PDF + Notes</strong>
+      Upload class material and shape it into summaries, answers, and key points.
+    </div>
+    <div class="metric-card">
+      <strong>Voice Capture</strong>
+      Record lectures in the browser and generate notes from saved sessions.
+    </div>
+    <div class="metric-card">
+      <strong>Study Chat</strong>
+      Create reusable chat sessions and keep your revision flow organized.
+    </div>
+  </div>
+</section>
+
+<form method="POST" enctype="multipart/form-data" id="mainForm">
+  <div class="grid-2" id="lecture-mode">
+    <section class="page-card">
+      <div class="split-head">
+        <div>
+          <h2 class="section-title">Lecture Workspace</h2>
+          <p class="section-subtitle">Upload resources, set generation options, and create a polished study output.</p>
+        </div>
+        <span class="workspace-badge">Text to notes</span>
+      </div>
+
+      <div class="field-gap">
+        <label class="label" for="pdf_file">Upload Lecture PDF (optional)</label>
+        <input id="pdf_file" class="input" type="file" name="pdf_file" accept=".pdf">
+      </div>
+
+      <div class="field-gap">
+        <label class="label" for="taskSelect">Task</label>
+        <select id="taskSelect" class="select" name="task">
+          <option value="summarize" {% if task_value=="summarize" %}selected{% endif %}>Summarize</option>
+          <option value="explain" {% if task_value=="explain" %}selected{% endif %}>Explain</option>
+          <option value="exam_5" {% if task_value=="exam_5" %}selected{% endif %}>5-Mark Answer</option>
+          <option value="exam_10" {% if task_value=="exam_10" %}selected{% endif %}>10-Mark Answer</option>
+          <option value="key_points" {% if task_value=="key_points" %}selected{% endif %}>Key Points</option>
+        </select>
+      </div>
+
+      <div class="field-gap">
+        <label class="label" for="questionInput">Question (optional)</label>
+        <input id="questionInput" class="input" type="text" name="question"
+               value="{{ question_value }}"
+               placeholder="Example: Explain the topic">
+      </div>
+
+      <div class="field-gap">
+        <label class="label" for="output_language">Output Language</label>
+        <select class="select" name="output_language" id="output_language">
+          <option value="en" {% if output_language=="en" %}selected{% endif %}>English</option>
+          <option value="ml" {% if output_language=="ml" %}selected{% endif %}>Malayalam</option>
+          <option value="ta" {% if output_language=="ta" %}selected{% endif %}>Tamil</option>
+          <option value="hi" {% if output_language=="hi" %}selected{% endif %}>Hindi</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <button type="submit" class="btn primary">Generate</button>
+        <button type="button" id="createSessionBtn" class="btn secondary">Create Chat Session</button>
+      </div>
+    </section>
+
+    <section class="page-card">
+      <div class="split-head">
+        <div>
+          <h2 class="section-title">Lecture Transcript</h2>
+          <p class="section-subtitle">Paste transcript text, rough notes, or cleaned content before generating output.</p>
+        </div>
+        <span class="workspace-badge">Editable source</span>
+      </div>
+
+      <label class="label" for="input_text">Transcript Viewer</label>
+      <textarea class="textarea" id="input_text" name="input_text"
+                placeholder="Paste lecture text here...">{{ text_value }}</textarea>
+      <p class="muted" style="margin-bottom:0;">You can paste text or generate it from recordings below.</p>
+    </section>
+  </div>
+</form>
+
+<section class="page-card">
+  <div class="split-head">
+    <div>
+      <h2 class="section-title">Capture Lecture Audio</h2>
+      <p class="section-subtitle">Record locally, save the lecture, and generate notes from your saved recordings.</p>
+    </div>
+    <span class="workspace-badge">Audio to notes</span>
+  </div>
+
+  <div class="row">
+    <button type="button" id="startBtn" class="btn primary">Record Lecture</button>
+    <button type="button" id="stopBtn" class="btn danger" disabled>Stop</button>
+    <span id="recordStatus" class="muted"></span>
+  </div>
+
+  <div style="margin-top:12px;">
+    <label class="label" for="lectureName">Lecture Name (optional)</label>
+    <input type="text" id="lectureName" class="input"
+           placeholder="Example: Operating Systems - Day 1">
+  </div>
+
+  <h3 style="margin:16px 0 8px; font-size:15px;">Saved Recordings</h3>
+  <div id="recordingsList" class="recordings-list">
+    <p class="muted">Loading recordings...</p>
+  </div>
+</section>
+
+<section id="notesSection" class="page-card" style="display:none;">
+  <div class="row" style="justify-content:space-between; align-items:flex-start; gap:12px;">
+    <div>
+      <h2 class="section-title" style="margin-bottom:4px;">Lecture Notes</h2>
+      <p id="notesMeta" class="muted" style="margin:0;"></p>
+    </div>
+    <a id="notesChatLink" href="#" style="display:none;">
+      <button type="button" class="btn secondary">Open Chat Session</button>
+    </a>
+  </div>
+
+  <div id="notesResult" class="result-block" style="margin-top:12px;"></div>
+
+  <div id="notesExportRow" class="row" style="margin-top:12px; display:none;">
+    <a id="notesExportTxt" href="#">
+      <button type="button" class="btn secondary">Export TXT</button>
+    </a>
+    <a id="notesExportPdf" href="#">
+      <button type="button" class="btn secondary">Export PDF</button>
+    </a>
+    <a id="notesExportMd" href="#">
+      <button type="button" class="btn secondary">Export Markdown</button>
+    </a>
+  </div>
+</section>
+
+{% if result %}
+<section class="page-card">
+  <h2 class="section-title">EduSense Reply</h2>
+  <p class="muted">
+    <strong>Provider:</strong> {{ result.provider }} |
+    <strong>Task:</strong> {{ result.task }} |
+    <strong>Language:</strong> {{ result.output_language }}
+  </p>
+  {% if result.warning %}
+    <p class="muted" style="color:#b45309;"><strong>Note:</strong> {{ result.warning }}</p>
+  {% endif %}
+  <div class="result-block">{{ result.response }}</div>
+</section>
+
+<section class="page-card">
+  <h2 class="section-title">Export Current Answer</h2>
+  <div class="row">
+    <a href="/export/txt"><button type="button" class="btn secondary">Export TXT</button></a>
+    <a href="/export/pdf"><button type="button" class="btn secondary">Export PDF</button></a>
+    <a href="/export/docx"><button type="button" class="btn secondary">Export Word</button></a>
+  </div>
+</section>
+{% endif %}
+
+<form id="createSessionForm" method="POST" action="/create_session_from_text" style="display:none;">
+  <input type="hidden" name="input_text" id="sessionText">
+  <input type="hidden" name="output_language" id="sessionLang">
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let mediaRecorder;
+let audioChunks = [];
+let currentStream = null;
+
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
+const recordStatus = document.getElementById("recordStatus");
+const recordingsList = document.getElementById("recordingsList");
+const lectureNameInput = document.getElementById("lectureName");
+const outputLanguageSelect = document.getElementById("output_language");
+const transcriptTextarea = document.getElementById("input_text");
+const notesSection = document.getElementById("notesSection");
+const notesMeta = document.getElementById("notesMeta");
+const notesResult = document.getElementById("notesResult");
+const notesExportRow = document.getElementById("notesExportRow");
+const notesExportTxt = document.getElementById("notesExportTxt");
+const notesExportPdf = document.getElementById("notesExportPdf");
+const notesExportMd = document.getElementById("notesExportMd");
+const notesChatLink = document.getElementById("notesChatLink");
+
+function formatTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleString();
+}
+
+function escapeHtml(value) {
+  const div = document.createElement("div");
+  div.textContent = value || "";
+  return div.innerHTML;
+}
+
+function showNotesPanel(data) {
+  notesSection.style.display = "block";
+  notesResult.textContent = data.notes || "No notes generated.";
+
+  const metaParts = [
+    `Session ${data.session_id}`,
+    `Provider: ${data.provider || "unknown"}`,
+    `Whisper: ${data.model_used || "base"}`
+  ];
+
+  if (data.detected_language) {
+    metaParts.push(`Detected: ${data.detected_language}`);
+  }
+
+  notesMeta.textContent = metaParts.join(" | ");
+
+  transcriptTextarea.value = data.transcript || "";
+  document.getElementById("sessionText").value = data.transcript || "";
+  document.getElementById("sessionLang").value = outputLanguageSelect.value || "en";
+
+  notesExportTxt.href = data.export_urls.txt;
+  notesExportPdf.href = data.export_urls.pdf;
+  notesExportMd.href = data.export_urls.md;
+  notesExportRow.style.display = "flex";
+
+  if (data.session_url) {
+    notesChatLink.href = data.session_url;
+    notesChatLink.style.display = "inline-block";
+  } else {
+    notesChatLink.style.display = "none";
+  }
+}
+
+function renderRecordings(items) {
+  const safeItems = Array.isArray(items) ? items : [];
+
+  if (!safeItems.length) {
+    recordingsList.innerHTML = "<p class='muted'>No recordings yet.</p>";
+    return;
+  }
+
+  recordingsList.innerHTML = safeItems.map((item) => {
+    const safeTitle = escapeHtml(item.title || "Lecture Recording");
+    const noteState = item.notes_ready
+      ? `<p class="muted" style="margin:4px 0 0;">Notes ready${item.session_id ? ` | Session ${item.session_id}` : ""}</p>`
+      : "";
+
+    return `
+      <div class="record-item">
+        <p style="margin:0 0 6px; font-weight:700;">${safeTitle}</p>
+        <p class="muted" style="margin:0 0 8px;">Saved: ${formatTime(item.created_at)}</p>
+        ${noteState}
+
+        <audio controls style="width:100%;">
+          <source src="${item.audio_url}" type="${item.mime || "audio/webm"}">
+        </audio>
+
+        <div class="row" style="margin-top:10px;">
+          <a href="${item.audio_url}" download="${escapeHtml(item.filename || "recording.webm")}">
+            <button type="button" class="btn secondary">Download</button>
+          </a>
+
+          <button type="button" data-id="${item.id}" class="transcribeBtn btn primary">
+            Make Notes
+          </button>
+
+          <button type="button" data-id="${item.id}" class="deleteBtn btn danger">
+            Delete
+          </button>
+
+          <span id="status-${item.id}" class="muted"></span>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  document.querySelectorAll(".deleteBtn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-id");
+      const statusEl = document.getElementById(`status-${id}`);
+      statusEl.textContent = "Deleting...";
+
+      try {
+        const res = await fetch(`/api/recordings/${id}`, { method: "DELETE" });
+        const data = await res.json();
+
+        if (!data.success) {
+          statusEl.textContent = "Failed to delete.";
+          return;
+        }
+
+        await loadRecordings();
+
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "Error: " + err.message;
+      }
+    });
+  });
+
+  document.querySelectorAll(".transcribeBtn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-id");
+      await makeNotesForRecording(id);
+    });
+  });
+}
+
+async function loadRecordings() {
+  try {
+    const res = await fetch("/api/recordings");
+    const data = await res.json();
+
+    if (!data.success) {
+      throw new Error(data.error || "Could not load recordings");
+    }
+
+    renderRecordings(data.recordings || []);
+
+  } catch (err) {
+    console.error(err);
+    recordingsList.innerHTML = `<p class="muted">Could not load recordings: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+async function getMicStream() {
+  const constraints = {
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true
+    }
+  };
+  return await navigator.mediaDevices.getUserMedia(constraints);
+}
+
+startBtn.addEventListener("click", async () => {
+  try {
+    recordStatus.textContent = "Requesting microphone...";
+    currentStream = await getMicStream();
+
+    audioChunks = [];
+
+    let options = {};
+    if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
+      options = { mimeType: "audio/webm;codecs=opus" };
+    } else if (MediaRecorder.isTypeSupported("audio/webm")) {
+      options = { mimeType: "audio/webm" };
+    }
+
+    mediaRecorder = new MediaRecorder(currentStream, options);
+
+    mediaRecorder.ondataavailable = (event) => {
+      if (event.data.size > 0) audioChunks.push(event.data);
+    };
+
+    mediaRecorder.onstart = () => {
+      recordStatus.textContent = "Recording...";
+    };
+
+    mediaRecorder.onstop = async () => {
+      if (currentStream) {
+        currentStream.getTracks().forEach((track) => track.stop());
+        currentStream = null;
+      }
+
+      const mime = mediaRecorder.mimeType || "audio/webm";
+      const blob = new Blob(audioChunks, { type: mime });
+
+      if (blob.size < 2000) {
+        recordStatus.textContent = "Audio empty. Check mic settings.";
+        return;
+      }
+
+      const titleRaw = lectureNameInput.value.trim();
+      const title = titleRaw ? titleRaw : "Lecture Recording";
+      const formData = new FormData();
+      formData.append("audio", blob, "lecture_recording.webm");
+      formData.append("title", title);
+      formData.append("output_language", outputLanguageSelect.value || "en");
+
+      const res = await fetch("/api/recordings", {
+        method: "POST",
+        body: formData
+      });
+
+      const data = await res.json();
+      if (!data.success) {
+        recordStatus.textContent = "Save failed: " + (data.error || "Unknown error");
+        return;
+      }
+
+      recordStatus.textContent = "Recording saved.";
+      lectureNameInput.value = "";
+      await loadRecordings();
+    };
+
+    mediaRecorder.start();
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+
+  } catch (err) {
+    console.error(err);
+    recordStatus.textContent = "Microphone not working.";
+    alert("Microphone permission denied or microphone not available.");
+  }
+});
+
+stopBtn.addEventListener("click", () => {
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    mediaRecorder.stop();
+  }
+
+  startBtn.disabled = false;
+  stopBtn.disabled = true;
+  recordStatus.textContent = "Processing...";
+});
+
+async function makeNotesForRecording(id) {
+  const statusEl = document.getElementById(`status-${id}`);
+  statusEl.textContent = "Transcribing...";
+
+  try {
+    const res = await fetch(`/api/recordings/${id}/make_notes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        output_language: outputLanguageSelect.value || "en",
+        transcription_language: "auto",
+        voice_model: "auto"
+      })
+    });
+
+    const data = await res.json();
+
+    if (!data.success) {
+      statusEl.textContent = "Failed: " + (data.error || "Unknown error");
+      return;
+    }
+
+    showNotesPanel(data);
+    statusEl.textContent = "Notes ready.";
+    await loadRecordings();
+
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = "Error: " + err.message;
+  }
+}
+
+document.getElementById("createSessionBtn").addEventListener("click", () => {
+  const text = document.getElementById("input_text").value.trim();
+  const lang = document.getElementById("output_language").value;
+
+  if (!text) {
+    alert("Please paste lecture content or transcribe audio first.");
+    return;
+  }
+
+  document.getElementById("sessionText").value = text;
+  document.getElementById("sessionLang").value = lang;
+  document.getElementById("createSessionForm").requestSubmit();
+});
+
+(async () => {
+  const storedLang = localStorage.getItem("edusense_language");
+  if (storedLang && document.getElementById("output_language")) {
+    document.getElementById("output_language").value = storedLang;
+  }
+
+  await loadRecordings();
+})();
+</script>
+{% endblock %}

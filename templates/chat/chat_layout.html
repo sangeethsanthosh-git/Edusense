@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title | default(session.title if session is defined else 'Chat', true) }} – EduSense{% endblock %}
+
+{% block main_content %}
+  {% set chat_title = session.title if session is defined else 'Chat' %}
+  {% set model_indicator = model_indicator | default('EduSense', true) %}
+  {% include 'layout/header.html' %}
+  <div class="flex-1 overflow-y-auto px-4 lg:px-6 py-4 min-h-0" id="messages-container">
+    {% block messages %}
+      {% for m in (messages | default([])) %}
+        {% if m.role == 'user' %}
+          {% set content = m.content %}
+          {% set timestamp = m.created_at.strftime('%I:%M %p') if m.created_at else '' %}
+          {% include 'chat/message_user.html' with context %}
+        {% else %}
+          {% set content = m.content %}
+          {% set timestamp = m.created_at.strftime('%I:%M %p') if m.created_at else '' %}
+          {% include 'chat/message_ai.html' with context %}
+        {% endif %}
+      {% endfor %}
+    {% endblock %}
+    <div id="loading-indicator-placeholder"></div>
+    <div id="scroll-anchor" aria-hidden="true"></div>
+  </div>
+  <div class="shrink-0 p-4 lg:p-6 bg-white border-t border-gray-200">
+    {% include 'components/chat_input.html' %}
+  </div>
+{% endblock %}

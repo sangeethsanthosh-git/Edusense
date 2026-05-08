@@ -1,0 +1,712 @@
+{% extends "base.html" %}
+
+{% block title %}EduSense - Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+  .assistant-greeting #dynamicGreeting {
+    margin: 0 0 6px;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+  }
+
+  #greetingDateTime {
+    margin-top: 6px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .assistant-greeting p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 16px;
+  }
+
+  .assistant-kicker {
+    display: inline-flex;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(234, 88, 12, 0.08);
+    color: var(--primary-strong);
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+
+  .assistant-grid {
+    display: grid;
+    gap: 14px;
+  }
+
+  .control-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .toggle-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .toggle-card {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.72);
+    border-radius: 16px;
+    padding: 12px 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .toggle-card input {
+    margin: 0;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary);
+  }
+
+  .control-selects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .status-line {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  #typedQuestion {
+    min-height: 130px;
+  }
+
+  #replyBox {
+    min-height: 150px;
+    max-height: 360px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.65;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  #replyBox.fade-in {
+    animation: fadeInReply 0.32s ease;
+  }
+
+  @keyframes fadeInReply {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  #providerPill {
+    display: none;
+    border-radius: 999px;
+    padding: 5px 10px;
+    border: 1px solid rgba(15, 118, 110, 0.18);
+    color: var(--accent);
+    background: rgba(15, 118, 110, 0.08);
+    font-size: 12px;
+  }
+
+  #wakeDebug {
+    margin-top: 8px;
+    border-radius: 14px;
+    background: #1f2937;
+    color: #f8fafc;
+    font-size: 12px;
+    padding: 10px;
+    display: none;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  @media (max-width: 900px) {
+    .toggle-grid,
+    .control-selects {
+      grid-template-columns: 1fr;
+    }
+
+    .control-buttons .btn {
+      width: 100%;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-card assistant-greeting">
+  <div class="assistant-kicker">Voice assistant mode</div>
+  <h2 id="dynamicGreeting">Good Morning</h2>
+  <p id="greetingDateTime"></p>
+  <p>How can EduSense help you today?</p>
+  <p class="muted" style="margin-top:10px;">
+    <strong>Session:</strong> {{ session.title }} |
+    <strong>Language:</strong> {{ session.output_language }}
+  </p>
+</section>
+
+<div class="assistant-grid">
+  <section class="page-card">
+    <h2 class="section-title">Voice / Interaction Controls</h2>
+    <p class="section-subtitle">Record, transcribe, and get spoken AI responses in one flow.</p>
+
+    <div class="control-buttons">
+      <button type="button" id="voiceStartBtn" class="btn primary">Record Question</button>
+      <button type="button" id="voiceStopBtn" class="btn danger" disabled>Stop</button>
+      <button type="button" id="speakReplyBtn" class="btn secondary">Speak Last Answer</button>
+      <button type="button" id="stopSpeakBtn" class="btn secondary">Stop Speaking</button>
+    </div>
+
+    <div class="toggle-grid">
+      <label class="toggle-card">
+        <input type="checkbox" id="handsFreeToggle" checked>
+        <span>Hands-free Auto Speak</span>
+      </label>
+      <label class="toggle-card">
+        <input type="checkbox" id="conversationModeToggle">
+        <span>Conversation Mode</span>
+      </label>
+      <label class="toggle-card">
+        <input type="checkbox" id="wakeModeToggle">
+        <span>Wake Mode</span>
+      </label>
+    </div>
+
+    <div class="control-selects">
+      <div>
+        <label class="label" for="voiceModelSelect">Whisper Model</label>
+        <select id="voiceModelSelect" class="select">
+          <option value="auto" selected>Auto (base to small)</option>
+          <option value="base">Base (fast)</option>
+          <option value="small">Small (better Malayalam/Tamil/Hindi)</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="label" for="ttsVoiceSelect">Reply Voice</label>
+        <select id="ttsVoiceSelect" class="select">
+          <option value="">Loading voices...</option>
+        </select>
+      </div>
+    </div>
+
+    <p id="voiceStatus" class="status-line"></p>
+    <p id="wakeStatus" class="status-line"></p>
+    <div id="wakeDebug"></div>
+  </section>
+
+  <section class="page-card">
+    <h2 class="section-title">Your Question</h2>
+    <textarea id="typedQuestion" class="textarea" placeholder="Type your question here..."></textarea>
+    <div class="row">
+      <button type="button" id="sendTypedBtn" class="btn primary">Send</button>
+      <button type="button" id="clearTypedBtn" class="btn secondary">Clear</button>
+    </div>
+  </section>
+
+  <section class="page-card">
+    <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+      <h2 class="section-title" style="margin:0;">EduSense Reply</h2>
+      <div id="providerPill"></div>
+    </div>
+    <div id="replyBox">No reply yet.</div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function getGreeting() {
+  const hour = new Date().getHours();
+  let greeting = "";
+
+  if (hour >= 5 && hour < 12) {
+    greeting = "Good Morning";
+  } else if (hour >= 12 && hour < 17) {
+    greeting = "Good Afternoon";
+  } else if (hour >= 17 && hour < 21) {
+    greeting = "Good Evening";
+  } else {
+    greeting = "Good Night";
+  }
+
+  const greetingEl = document.getElementById("dynamicGreeting");
+  if (greetingEl) {
+    greetingEl.innerText = greeting;
+  }
+
+  const dateTimeEl = document.getElementById("greetingDateTime");
+  if (dateTimeEl) {
+    const now = new Date();
+    const dateText = now.toLocaleDateString(undefined, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+    const timeText = now.toLocaleTimeString(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true
+    });
+    dateTimeEl.innerText = `${dateText} | ${timeText}`;
+  }
+}
+
+document.addEventListener("DOMContentLoaded", getGreeting);
+
+const handsFreeToggle = document.getElementById("handsFreeToggle");
+const savedHandsFree = localStorage.getItem("edusense_handsfree");
+if (savedHandsFree === "0") handsFreeToggle.checked = false;
+
+handsFreeToggle.addEventListener("change", () => {
+  localStorage.setItem("edusense_handsfree", handsFreeToggle.checked ? "1" : "0");
+});
+
+function cleanForSpeech(text) {
+  if (!text) return "";
+  return text
+    .replace(/[@#$%^&*_=+<>[\]{}|~]/g, " ")
+    .replace(/["'`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const ttsVoiceSelect = document.getElementById("ttsVoiceSelect");
+let availableVoices = [];
+
+function loadVoices() {
+  availableVoices = window.speechSynthesis.getVoices() || [];
+  ttsVoiceSelect.innerHTML = "";
+
+  if (!availableVoices.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "No voices found";
+    ttsVoiceSelect.appendChild(opt);
+    return;
+  }
+
+  const savedVoiceName = localStorage.getItem("edusense_tts_voice") || "";
+
+  availableVoices.forEach((v) => {
+    const opt = document.createElement("option");
+    opt.value = v.name;
+    opt.textContent = `${v.name} (${v.lang})`;
+    if (v.name === savedVoiceName) opt.selected = true;
+    ttsVoiceSelect.appendChild(opt);
+  });
+
+  if (!ttsVoiceSelect.value) {
+    ttsVoiceSelect.value = availableVoices[0].name;
+    localStorage.setItem("edusense_tts_voice", availableVoices[0].name);
+  }
+}
+
+ttsVoiceSelect.addEventListener("change", () => {
+  localStorage.setItem("edusense_tts_voice", ttsVoiceSelect.value);
+});
+
+window.speechSynthesis.onvoiceschanged = loadVoices;
+setTimeout(loadVoices, 400);
+
+function speakText(text) {
+  text = cleanForSpeech(text);
+  if (!text) return;
+
+  window.speechSynthesis.cancel();
+
+  const utter = new SpeechSynthesisUtterance(text);
+  const lang = "{{ session.output_language }}";
+  const langMap = { en: "en-US", hi: "hi-IN", ta: "ta-IN", ml: "ml-IN" };
+  utter.lang = langMap[lang] || "en-US";
+
+  const chosenName = localStorage.getItem("edusense_tts_voice") || "";
+  const voiceObj = availableVoices.find((v) => v.name === chosenName);
+  if (voiceObj) utter.voice = voiceObj;
+
+  utter.rate = 1;
+  utter.pitch = 1;
+  window.speechSynthesis.speak(utter);
+}
+
+document.getElementById("stopSpeakBtn").addEventListener("click", () => {
+  window.speechSynthesis.cancel();
+});
+
+document.getElementById("speakReplyBtn").addEventListener("click", () => {
+  const txt = document.getElementById("replyBox").innerText;
+  speakText(txt);
+});
+
+const replyBox = document.getElementById("replyBox");
+const providerPill = document.getElementById("providerPill");
+
+function setReply(displayText, providerName) {
+  replyBox.innerText = displayText || "No reply.";
+  replyBox.classList.remove("fade-in");
+  void replyBox.offsetWidth;
+  replyBox.classList.add("fade-in");
+
+  if (providerName) {
+    providerPill.style.display = "inline-block";
+    providerPill.innerText = "Provider: " + providerName;
+  } else {
+    providerPill.style.display = "none";
+  }
+}
+
+async function askEduSense(questionText, voiceMode) {
+  if (!questionText.trim()) return;
+
+  setReply("EduSense is thinking...", "");
+
+  try {
+    const res = await fetch("/api/ask/{{ session.id }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question: questionText,
+        voice_mode: voiceMode
+      })
+    });
+
+    const data = await res.json();
+
+    if (!data.success) {
+      setReply("Failed: " + (data.error || "Unknown error"), "");
+      return;
+    }
+
+    const displayAnswer = data.display_answer || "";
+    const spokenAnswer = data.spoken_answer || "";
+    const provider = data.provider || "";
+    const shownText = spokenAnswer.trim() ? spokenAnswer : displayAnswer;
+
+    setReply(shownText, provider);
+
+    const handsFreeOn = localStorage.getItem("edusense_handsfree") !== "0";
+    if (handsFreeOn) speakText(shownText);
+
+  } catch (err) {
+    console.error(err);
+    setReply("Error: " + err.message, "");
+  }
+}
+
+document.getElementById("sendTypedBtn").addEventListener("click", async () => {
+  const q = document.getElementById("typedQuestion").value;
+  await askEduSense(q, false);
+});
+
+document.getElementById("clearTypedBtn").addEventListener("click", () => {
+  document.getElementById("typedQuestion").value = "";
+});
+
+const wakeModeToggle = document.getElementById("wakeModeToggle");
+const conversationModeToggle = document.getElementById("conversationModeToggle");
+const wakeStatus = document.getElementById("wakeStatus");
+const wakeDebug = document.getElementById("wakeDebug");
+
+let wakeRecognition = null;
+let wakeRunning = false;
+let userGestureDone = false;
+
+function syncConversationToggle() {
+  conversationModeToggle.checked = wakeModeToggle.checked;
+}
+
+function setWakeToggle(value) {
+  wakeModeToggle.checked = value;
+  syncConversationToggle();
+  localStorage.setItem("edusense_wake_mode", value ? "1" : "0");
+}
+
+const savedWake = localStorage.getItem("edusense_wake_mode") === "1";
+if (savedWake) {
+  wakeModeToggle.checked = true;
+}
+syncConversationToggle();
+
+conversationModeToggle.addEventListener("change", () => {
+  if (conversationModeToggle.checked !== wakeModeToggle.checked) {
+    wakeModeToggle.checked = conversationModeToggle.checked;
+    wakeModeToggle.dispatchEvent(new Event("change"));
+  }
+});
+
+function supportsWakeRecognition() {
+  return ("webkitSpeechRecognition" in window) || ("SpeechRecognition" in window);
+}
+
+document.addEventListener("click", () => {
+  userGestureDone = true;
+}, { once: true });
+
+function normalizeWakeText(t) {
+  return (t || "")
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, "")
+    .replace(/\s+/g, "")
+    .trim();
+}
+
+function isWakeWordDetected(rawText) {
+  const n = normalizeWakeText(rawText);
+  return (
+    n.includes("heyedusense") ||
+    n.includes("heyedusens") ||
+    n.includes("heyedusensey") ||
+    n.includes("heyeducense") ||
+    n.includes("heyedusence") ||
+    n.includes("heyedusenss") ||
+    n.includes("hey") ||
+    n.includes("heyyoudo")
+  );
+}
+
+function stopWakeMode() {
+  wakeRunning = false;
+  if (wakeRecognition) {
+    try { wakeRecognition.stop(); } catch (e) {}
+    wakeRecognition = null;
+  }
+}
+
+function startWakeMode() {
+  if (!supportsWakeRecognition()) {
+    wakeStatus.textContent = "Wake mode is not supported in this browser.";
+    setWakeToggle(false);
+    return;
+  }
+
+  if (!userGestureDone) {
+    wakeStatus.textContent = "Click once on the page, then enable Wake Mode.";
+    setWakeToggle(false);
+    return;
+  }
+
+  if (wakeRunning) return;
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  wakeRecognition = new SR();
+  wakeRecognition.continuous = true;
+  wakeRecognition.interimResults = true;
+
+  const lang = "{{ session.output_language }}";
+  const langMap = { en: "en-US", hi: "hi-IN", ta: "ta-IN", ml: "ml-IN" };
+  wakeRecognition.lang = langMap[lang] || "en-US";
+
+  wakeRecognition.onresult = (event) => {
+    let text = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      text += event.results[i][0].transcript;
+    }
+
+    wakeDebug.style.display = "block";
+    wakeDebug.innerText = "Heard: " + text;
+
+    if (isWakeWordDetected(text)) {
+      wakeStatus.textContent = "Wake word detected. Speak your question...";
+      wakeDebug.innerText = "Wake detected from: " + text;
+
+      stopWakeMode();
+      setWakeToggle(false);
+
+      setTimeout(() => {
+        voiceStartBtn.click();
+        setTimeout(() => {
+          if (voiceRecorder && voiceRecorder.state !== "inactive") {
+            voiceStopBtn.click();
+          }
+        }, 7000);
+      }, 400);
+    }
+  };
+
+  wakeRecognition.onerror = (e) => {
+    console.warn("Wake recognition error:", e);
+    wakeStatus.textContent = "Wake mode stopped due to browser error.";
+    stopWakeMode();
+    setWakeToggle(false);
+  };
+
+  wakeRecognition.onend = () => {
+    if (wakeRunning && wakeModeToggle.checked) {
+      setTimeout(() => {
+        try { wakeRecognition.start(); } catch (e) {}
+      }, 900);
+    }
+  };
+
+  try {
+    wakeRecognition.start();
+    wakeRunning = true;
+    wakeStatus.textContent = "Listening for: 'Hey EduSense'...";
+  } catch (err) {
+    wakeStatus.textContent = "Could not start wake mode.";
+    stopWakeMode();
+    setWakeToggle(false);
+  }
+}
+
+wakeModeToggle.addEventListener("change", () => {
+  localStorage.setItem("edusense_wake_mode", wakeModeToggle.checked ? "1" : "0");
+  syncConversationToggle();
+
+  if (wakeModeToggle.checked) {
+    startWakeMode();
+  } else {
+    stopWakeMode();
+    wakeStatus.textContent = "";
+    wakeDebug.style.display = "none";
+  }
+});
+
+let voiceRecorder;
+let voiceChunks = [];
+let voiceStream = null;
+
+const voiceStartBtn = document.getElementById("voiceStartBtn");
+const voiceStopBtn = document.getElementById("voiceStopBtn");
+const voiceStatus = document.getElementById("voiceStatus");
+
+async function getVoiceStream() {
+  const constraints = {
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true
+    }
+  };
+  return await navigator.mediaDevices.getUserMedia(constraints);
+}
+
+voiceStartBtn.addEventListener("click", async () => {
+  try {
+    window.speechSynthesis.cancel();
+
+    stopWakeMode();
+    setWakeToggle(false);
+    wakeStatus.textContent = "";
+    wakeDebug.style.display = "none";
+
+    voiceStatus.textContent = "Requesting microphone...";
+    voiceStream = await getVoiceStream();
+
+    voiceChunks = [];
+
+    let options = {};
+    if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
+      options = { mimeType: "audio/webm;codecs=opus" };
+    } else if (MediaRecorder.isTypeSupported("audio/webm")) {
+      options = { mimeType: "audio/webm" };
+    }
+
+    voiceRecorder = new MediaRecorder(voiceStream, options);
+
+    voiceRecorder.ondataavailable = (event) => {
+      if (event.data.size > 0) voiceChunks.push(event.data);
+    };
+
+    voiceRecorder.onstart = () => {
+      voiceStatus.textContent = "Listening... speak now.";
+    };
+
+    voiceRecorder.onstop = async () => {
+      if (voiceStream) {
+        voiceStream.getTracks().forEach((track) => track.stop());
+        voiceStream = null;
+      }
+
+      voiceStatus.textContent = "Transcribing voice...";
+
+      const mime = voiceRecorder.mimeType || "audio/webm";
+      const blob = new Blob(voiceChunks, { type: mime });
+
+      if (blob.size < 1500) {
+        voiceStatus.textContent = "Voice too short / empty. Try again.";
+        return;
+      }
+
+      try {
+        const formData = new FormData();
+        formData.append("audio", blob, "voice_question.weba");
+
+        const lang = "{{ session.output_language }}";
+        formData.append("lang", lang || "auto");
+
+        const modelChoice = document.getElementById("voiceModelSelect").value;
+        formData.append("voice_model", modelChoice);
+
+        const res = await fetch("/transcribe_audio", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await res.json();
+
+        if (!data.success) {
+          voiceStatus.textContent = "Failed: " + (data.error || "Unknown error");
+          return;
+        }
+
+        const transcript = (data.transcript || "").trim();
+        const usedModel = data.model_used || "base";
+
+        if (!transcript) {
+          voiceStatus.textContent = "Empty transcript.";
+          return;
+        }
+
+        voiceStatus.textContent = `Transcribed (${usedModel}). Asking EduSense...`;
+        await askEduSense(transcript, true);
+        voiceStatus.textContent = "Done.";
+
+      } catch (err) {
+        console.error(err);
+        voiceStatus.textContent = "Error: " + err.message;
+      }
+    };
+
+    voiceRecorder.start();
+    voiceStartBtn.disabled = true;
+    voiceStopBtn.disabled = false;
+
+  } catch (err) {
+    console.error(err);
+    voiceStatus.textContent = "Microphone not available / permission denied.";
+    alert("Microphone permission denied or microphone not available.");
+  }
+});
+
+voiceStopBtn.addEventListener("click", () => {
+  if (voiceRecorder && voiceRecorder.state !== "inactive") {
+    voiceRecorder.stop();
+  }
+  voiceStartBtn.disabled = false;
+  voiceStopBtn.disabled = true;
+  voiceStatus.textContent = "Processing...";
+});
+</script>
+{% endblock %}

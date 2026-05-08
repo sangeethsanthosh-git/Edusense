@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}EduSense{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #ea580c;
+      --primary-strong: #c2410c;
+      --primary-soft: rgba(234, 88, 12, 0.14);
+      --accent: #0f766e;
+      --accent-soft: rgba(15, 118, 110, 0.12);
+      --bg-page: #f7f1e8;
+      --mesh-a: rgba(251, 146, 60, 0.24);
+      --mesh-b: rgba(20, 184, 166, 0.16);
+      --card: rgba(255, 251, 245, 0.84);
+      --card-strong: #fffdf9;
+      --muted: #6d6258;
+      --text: #1f1a14;
+      --line: rgba(122, 95, 65, 0.16);
+      --success: #0f766e;
+      --danger: #b42318;
+      --shadow: 0 24px 60px rgba(65, 47, 28, 0.12);
+      --radius: 22px;
+      --radius-sm: 16px;
+      --sidebar-width: 300px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: "Manrope", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, var(--mesh-a), transparent 28%),
+        radial-gradient(circle at top right, var(--mesh-b), transparent 24%),
+        linear-gradient(180deg, #fcf7ef 0%, var(--bg-page) 54%, #efe5d6 100%);
+      color: var(--text);
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      position: relative;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 40;
+      width: var(--sidebar-width);
+      height: 100vh;
+      background: rgba(29, 24, 20, 0.94);
+      color: #f9f4ed;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: var(--shadow);
+      padding: 20px 16px;
+      transform: translateX(-100%);
+      transition: transform 0.28s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    body.sidebar-open .sidebar {
+      transform: translateX(0);
+    }
+
+    .sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(20, 15, 11, 0.38);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    body.sidebar-open .sidebar-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sidebar-brand h2 {
+      margin: 0;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+    }
+
+    .sidebar-brand p {
+      margin: 3px 0 0;
+      color: rgba(249, 244, 237, 0.68);
+      font-size: 13px;
+    }
+
+    .sidebar-menu {
+      display: grid;
+      gap: 8px;
+    }
+
+    .sidebar-link,
+    .sidebar-button {
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 14px;
+      padding: 11px 12px;
+      text-align: left;
+      color: #f9f4ed;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .sidebar-link:hover,
+    .sidebar-button:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.12);
+      transform: translateX(2px);
+    }
+
+    .new-session-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 11px 14px;
+      background: linear-gradient(135deg, var(--primary) 0%, #f97316 100%);
+      color: #fff;
+      font-weight: 700;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .new-session-btn:hover {
+      background: linear-gradient(135deg, var(--primary-strong) 0%, var(--primary) 100%);
+      transform: translateY(-1px);
+    }
+
+    .recent-sessions {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 18px;
+      padding: 12px;
+      margin-top: auto;
+    }
+
+    .recent-sessions h3 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: rgba(249, 244, 237, 0.6);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .recent-session-link {
+      display: block;
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 6px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--text);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .recent-session-link:hover {
+      border-color: rgba(234, 88, 12, 0.24);
+      transform: translateY(-1px);
+    }
+
+    .recent-session-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .recent-session-meta {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .main-shell {
+      width: min(1240px, 95vw);
+      margin: 0 auto;
+      padding: 24px 0 40px;
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.78);
+      cursor: pointer;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.95);
+    }
+
+    .brand {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 25px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.04em;
+    }
+
+    .page-content {
+      animation: fadeInPage 0.35s ease;
+    }
+
+    @keyframes fadeInPage {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .page-card {
+      background: var(--card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .section-subtitle {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 14px;
+      padding: 11px 15px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--primary) 0%, #f97316 100%);
+      color: #fff;
+    }
+
+    .btn.primary:hover {
+      background: linear-gradient(135deg, var(--primary-strong) 0%, var(--primary) 100%);
+    }
+
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.78);
+      color: #2f261d;
+      border-color: rgba(122, 95, 65, 0.18);
+    }
+
+    .btn.danger {
+      background: #fff2ef;
+      color: var(--danger);
+      border-color: rgba(180, 35, 24, 0.16);
+    }
+
+    .btn.success {
+      background: #ecfdf8;
+      color: var(--success);
+      border-color: rgba(15, 118, 110, 0.18);
+    }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    .input:focus,
+    .select:focus,
+    .textarea:focus {
+      border-color: rgba(234, 88, 12, 0.4);
+      box-shadow: 0 0 0 4px var(--primary-soft);
+    }
+
+    .label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #6e6359;
+      margin-bottom: 6px;
+    }
+
+    .muted {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid rgba(234, 88, 12, 0.18);
+      border-radius: 999px;
+      background: rgba(234, 88, 12, 0.08);
+      color: var(--primary-strong);
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .chip:hover {
+      transform: translateY(-1px);
+      border-color: rgba(234, 88, 12, 0.3);
+    }
+
+    .settings-panel {
+      position: fixed;
+      right: 0;
+      top: 0;
+      z-index: 50;
+      width: min(380px, 92vw);
+      height: 100vh;
+      background: #fffaf4;
+      border-left: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      transform: translateX(100%);
+      transition: transform 0.25s ease;
+      padding: 18px;
+      overflow-y: auto;
+    }
+
+    body.settings-open .settings-panel {
+      transform: translateX(0);
+    }
+
+    .settings-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(20, 15, 11, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    body.settings-open .settings-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .settings-group {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: rgba(255, 247, 237, 0.75);
+    }
+
+    .settings-group h4 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .status-text {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .main-shell {
+        width: 96vw;
+      }
+
+      .grid-2,
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  {% set first_recent = sidebar_sessions[0] if sidebar_sessions and sidebar_sessions|length > 0 else None %}
+
+  <div class="app-shell">
+    <aside id="appSidebar" class="sidebar" aria-label="Sidebar">
+      <div class="sidebar-brand">
+        <h2>EduSense</h2>
+        <p>Lecture AI workspace</p>
+      </div>
+
+      <nav class="sidebar-menu">
+        <a class="sidebar-link" href="/">Home</a>
+        <a class="sidebar-link" href="{% if first_recent %}/chat/{{ first_recent.id }}{% else %}/history{% endif %}">Chat</a>
+        <a class="sidebar-link" href="{% if first_recent %}/assistant/{{ first_recent.id }}{% else %}/#lecture-mode{% endif %}">Lecture Mode</a>
+        <a class="sidebar-link" href="/history">Session History</a>
+        <button type="button" class="sidebar-button" data-open-settings>Settings</button>
+      </nav>
+
+      <a class="new-session-btn" href="/">New Session</a>
+
+      <div class="recent-sessions">
+        <h3>Recent Sessions</h3>
+        {% if sidebar_sessions and sidebar_sessions|length > 0 %}
+          {% for s in sidebar_sessions[:6] %}
+            <a href="/chat/{{ s.id }}" class="recent-session-link">
+              <p class="recent-session-title">{{ s.title }}</p>
+              <p class="recent-session-meta">{{ s.updated_at.strftime("%d %b, %I:%M %p") }}</p>
+            </a>
+          {% endfor %}
+        {% else %}
+          <p class="muted" style="margin:0;">No sessions yet.</p>
+        {% endif %}
+      </div>
+    </aside>
+
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="main-shell">
+      <header class="top-nav">
+        <div class="nav-left">
+          <button type="button" id="sidebarToggleBtn" class="icon-btn" aria-label="Toggle sidebar">&#9776;</button>
+          <a href="/" class="brand">EduSense</a>
+        </div>
+        <button type="button" class="icon-btn" data-open-settings aria-label="Open settings">&#9881;</button>
+      </header>
+
+      <main class="page-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <div id="settingsBackdrop" class="settings-backdrop"></div>
+  <aside id="settingsPanel" class="settings-panel" aria-label="Settings panel">
+    <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+      <h3 style="margin:0; font-size:18px;">Settings</h3>
+      <button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Close settings">x</button>
+    </div>
+
+    <div class="settings-group">
+      <h4>Voice Settings</h4>
+      <label class="label" for="globalReplyVoice">Reply Voice</label>
+      <select id="globalReplyVoice" class="select">
+        <option value="">Loading voices...</option>
+      </select>
+    </div>
+
+    <div class="settings-group">
+      <h4>Language Settings</h4>
+      <label class="label" for="globalLanguage">Language</label>
+      <select id="globalLanguage" class="select">
+        <option value="en">English</option>
+        <option value="ml">Malayalam</option>
+        <option value="ta">Tamil</option>
+        <option value="hi">Hindi</option>
+      </select>
+    </div>
+
+    <div class="settings-group">
+      <h4>AI Model Settings</h4>
+      <label class="label" for="globalModel">Model Preference</label>
+      <select id="globalModel" class="select">
+        <option value="auto">Auto</option>
+        <option value="base">Base</option>
+        <option value="small">Small</option>
+      </select>
+    </div>
+
+    <div class="settings-group">
+      <h4>Conversation Settings</h4>
+      <label class="toggle-item">
+        <input type="checkbox" id="globalHandsFree">
+        <span>Hands-Free Auto Speak</span>
+      </label>
+      <label class="toggle-item">
+        <input type="checkbox" id="globalWakeMode">
+        <span>Wake Mode</span>
+      </label>
+    </div>
+
+    <div class="row" style="margin-top: 12px;">
+      <button type="button" class="btn primary" id="saveSettingsBtn">Save Settings</button>
+      <button type="button" class="btn secondary" id="cancelSettingsBtn">Cancel</button>
+    </div>
+    <p id="settingsStatus" class="status-text"></p>
+  </aside>
+
+  <script>
+    const sidebarToggleBtn = document.getElementById("sidebarToggleBtn");
+    const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+    const settingsPanel = document.getElementById("settingsPanel");
+    const settingsBackdrop = document.getElementById("settingsBackdrop");
+    const openSettingsButtons = document.querySelectorAll("[data-open-settings]");
+    const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+    const cancelSettingsBtn = document.getElementById("cancelSettingsBtn");
+    const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+    const settingsStatus = document.getElementById("settingsStatus");
+
+    const globalReplyVoice = document.getElementById("globalReplyVoice");
+    const globalLanguage = document.getElementById("globalLanguage");
+    const globalModel = document.getElementById("globalModel");
+    const globalHandsFree = document.getElementById("globalHandsFree");
+    const globalWakeMode = document.getElementById("globalWakeMode");
+
+    function closeSidebar() {
+      document.body.classList.remove("sidebar-open");
+    }
+
+    function toggleSidebar() {
+      document.body.classList.toggle("sidebar-open");
+    }
+
+    function openSettings() {
+      settingsStatus.textContent = "";
+      document.body.classList.add("settings-open");
+      closeSidebar();
+      loadSettingsForm();
+    }
+
+    function closeSettings() {
+      document.body.classList.remove("settings-open");
+    }
+
+    sidebarToggleBtn.addEventListener("click", toggleSidebar);
+    sidebarBackdrop.addEventListener("click", closeSidebar);
+    settingsBackdrop.addEventListener("click", closeSettings);
+    closeSettingsBtn.addEventListener("click", closeSettings);
+    cancelSettingsBtn.addEventListener("click", closeSettings);
+
+    openSettingsButtons.forEach((btn) => {
+      btn.addEventListener("click", openSettings);
+    });
+
+    document.querySelectorAll(".sidebar-link, .recent-session-link, .new-session-btn").forEach((link) => {
+      link.addEventListener("click", closeSidebar);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeSidebar();
+        closeSettings();
+      }
+    });
+
+    function loadGlobalVoices() {
+      if (!("speechSynthesis" in window)) {
+        globalReplyVoice.innerHTML = "<option value=\"\">Speech synthesis unavailable</option>";
+        return;
+      }
+
+      const voices = window.speechSynthesis.getVoices() || [];
+      globalReplyVoice.innerHTML = "";
+
+      if (!voices.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "No voices available";
+        globalReplyVoice.appendChild(opt);
+        return;
+      }
+
+      voices.forEach((voice) => {
+        const opt = document.createElement("option");
+        opt.value = voice.name;
+        opt.textContent = `${voice.name} (${voice.lang})`;
+        globalReplyVoice.appendChild(opt);
+      });
+    }
+
+    function loadSettingsForm() {
+      loadGlobalVoices();
+      globalReplyVoice.value = localStorage.getItem("edusense_tts_voice") || "";
+      globalLanguage.value = localStorage.getItem("edusense_language") || "en";
+      globalModel.value = localStorage.getItem("edusense_model") || "auto";
+      globalHandsFree.checked = localStorage.getItem("edusense_handsfree") !== "0";
+      globalWakeMode.checked = localStorage.getItem("edusense_wake_mode") === "1";
+    }
+
+    function applySettingsToCurrentPage() {
+      const outputLanguage = document.getElementById("output_language");
+      if (outputLanguage) {
+        outputLanguage.value = localStorage.getItem("edusense_language") || outputLanguage.value;
+      }
+
+      const ttsVoiceSelect = document.getElementById("ttsVoiceSelect");
+      if (ttsVoiceSelect) {
+        const storedVoice = localStorage.getItem("edusense_tts_voice") || "";
+        if (storedVoice) {
+          ttsVoiceSelect.value = storedVoice;
+          ttsVoiceSelect.dispatchEvent(new Event("change"));
+        }
+      }
+
+      const voiceModelSelect = document.getElementById("voiceModelSelect");
+      if (voiceModelSelect) {
+        voiceModelSelect.value = localStorage.getItem("edusense_model") || voiceModelSelect.value;
+      }
+
+      const handsFreeToggle = document.getElementById("handsFreeToggle");
+      if (handsFreeToggle) {
+        handsFreeToggle.checked = localStorage.getItem("edusense_handsfree") !== "0";
+      }
+
+      const wakeModeToggle = document.getElementById("wakeModeToggle");
+      if (wakeModeToggle) {
+        wakeModeToggle.checked = localStorage.getItem("edusense_wake_mode") === "1";
+        wakeModeToggle.dispatchEvent(new Event("change"));
+      }
+
+      const conversationModeToggle = document.getElementById("conversationModeToggle");
+      if (conversationModeToggle && wakeModeToggle) {
+        conversationModeToggle.checked = wakeModeToggle.checked;
+      }
+    }
+
+    saveSettingsBtn.addEventListener("click", () => {
+      localStorage.setItem("edusense_tts_voice", globalReplyVoice.value || "");
+      localStorage.setItem("edusense_language", globalLanguage.value || "en");
+      localStorage.setItem("edusense_model", globalModel.value || "auto");
+      localStorage.setItem("edusense_handsfree", globalHandsFree.checked ? "1" : "0");
+      localStorage.setItem("edusense_wake_mode", globalWakeMode.checked ? "1" : "0");
+      applySettingsToCurrentPage();
+      settingsStatus.textContent = "Settings saved.";
+    });
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = loadGlobalVoices;
+      setTimeout(loadGlobalVoices, 300);
+    } else {
+      loadGlobalVoices();
+    }
+    applySettingsToCurrentPage();
+
+    document.querySelectorAll("[data-dynamic-greeting]").forEach((el) => {
+      const hour = new Date().getHours();
+      if (hour < 12) {
+        el.textContent = "Good Morning";
+      } else if (hour < 18) {
+        el.textContent = "Good Afternoon";
+      } else {
+        el.textContent = "Good Evening";
+      }
+    });
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

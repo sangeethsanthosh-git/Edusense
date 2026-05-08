@@ -1,0 +1,50 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Flask / app runtime data
+instance/
+logs/
+exports/
+recordings/
+uploads/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Build outputs
+build/
+dist/
+
+# Windows binaries and packaged assets
+*.exe
+ffmpeg/*.exe
+
+# Large local assets
+whisper_models/*.pt
+
+# Generated diagrams / tooling output
+project_diagrams/
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local tooling state
+.sixth/

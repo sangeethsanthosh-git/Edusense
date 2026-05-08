@@ -1,0 +1,11 @@
+{% for m in (messages | default([])) %}
+  {% if m.role == 'user' %}
+    {% set content = m.content %}
+    {% set timestamp = m.created_at.strftime('%I:%M %p') if m.created_at else '' %}
+    {% include 'chat/message_user.html' with context %}
+  {% else %}
+    {% set content = m.content %}
+    {% set timestamp = m.created_at.strftime('%I:%M %p') if m.created_at else '' %}
+    {% include 'chat/message_ai.html' with context %}
+  {% endif %}
+{% endfor %}

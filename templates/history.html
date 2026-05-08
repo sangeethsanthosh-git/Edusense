@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}EduSense - Session History{% endblock %}
+
+{% block extra_css %}
+<style>
+  .history-header h1 {
+    margin: 0 0 6px;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 31px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+
+  .history-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .history-kicker {
+    display: inline-flex;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(15, 118, 110, 0.08);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .search-wrap {
+    margin-top: 12px;
+  }
+
+  .session-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .session-card {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: var(--shadow);
+    padding: 18px;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+    cursor: pointer;
+  }
+
+  .session-card:hover {
+    transform: translateY(-1px);
+    border-color: rgba(234, 88, 12, 0.22);
+  }
+
+  .session-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .session-meta {
+    margin: 6px 0 8px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .session-preview {
+    margin: 0;
+    color: #334155;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .session-actions {
+    margin-top: 10px;
+  }
+
+  .session-actions form {
+    margin: 0;
+  }
+
+  .empty-state {
+    border: 1px dashed var(--line);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.72);
+    padding: 22px;
+    color: var(--muted);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-card history-header">
+  <div class="history-kicker">Session library</div>
+  <h1>Session History</h1>
+  <p>Search, reopen, and manage your EduSense sessions.</p>
+  <div class="search-wrap">
+    <input id="historySearchInput" class="input" type="text" placeholder="Search sessions">
+  </div>
+</section>
+
+{% if sessions and sessions|length > 0 %}
+  <section class="session-list" id="sessionList">
+    {% for s in sessions %}
+      <article class="session-card" data-title="{{ s.title|lower }}" data-preview="{{ (s.transcript or '')[:200]|lower }}" data-open-url="/chat/{{ s.id }}">
+        <h2 class="session-title">{{ s.title }}</h2>
+        <p class="session-meta">
+          <strong>Language:</strong> {{ s.output_language }} |
+          <strong>Date:</strong> {{ s.updated_at.strftime("%d-%m-%Y %I:%M %p") }}
+        </p>
+        <p class="session-preview">
+          {{ (s.transcript or '')[:180] }}{% if (s.transcript or '')|length > 180 %}...{% endif %}
+        </p>
+
+        <div class="row session-actions">
+          <a href="/chat/{{ s.id }}"><button type="button" class="btn primary">Open Chat</button></a>
+          <a href="/assistant/{{ s.id }}"><button type="button" class="btn success">Lecture Mode</button></a>
+          <form method="POST" action="/delete_session/{{ s.id }}" onsubmit="return confirm('Delete this session permanently?');">
+            <button type="submit" class="btn danger">Delete</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+{% else %}
+  <section class="empty-state">
+    <strong>No sessions found.</strong><br><br>
+    Create a session by transcribing a lecture or creating chat from text.
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const searchInput = document.getElementById("historySearchInput");
+const cards = Array.from(document.querySelectorAll(".session-card"));
+
+cards.forEach((card) => {
+  card.addEventListener("click", (event) => {
+    if (event.target.closest("button") || event.target.closest("a") || event.target.closest("form")) {
+      return;
+    }
+    const url = card.getAttribute("data-open-url");
+    if (url) window.location.href = url;
+  });
+});
+
+if (searchInput) {
+  searchInput.addEventListener("input", () => {
+    const query = searchInput.value.trim().toLowerCase();
+
+    cards.forEach((card) => {
+      const title = card.getAttribute("data-title") || "";
+      const preview = card.getAttribute("data-preview") || "";
+      const match = !query || title.includes(query) || preview.includes(query);
+      card.style.display = match ? "" : "none";
+    });
+  });
+}
+</script>
+{% endblock %}

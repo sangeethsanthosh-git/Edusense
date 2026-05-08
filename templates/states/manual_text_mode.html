@@ -1,0 +1,60 @@
+<div class="flex flex-col flex-1 min-h-0">
+  <header class="shrink-0 border-b border-gray-200 bg-white px-4 lg:px-6 py-4">
+    <h1 class="text-lg font-semibold text-gray-800">What would you like to know?</h1>
+  </header>
+  <div class="flex-1 overflow-y-auto px-4 lg:px-6 py-6">
+    <form method="post" action="{{ url_for('home') }}" id="mainForm" class="max-w-2xl mx-auto" enctype="multipart/form-data">
+      <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6 mb-6">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Content</label>
+        <div class="flex items-center gap-2 mb-3">
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 cursor-pointer transition-colors shrink-0">
+            <input type="file" name="pdf_file" accept=".pdf" class="hidden" id="home-pdf-input">
+            <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+            <span>Upload PDF</span>
+          </label>
+          {% if has_pdf %}<span class="text-xs text-gray-500">PDF loaded</span>{% endif %}
+        </div>
+        <textarea name="input_text" rows="6" placeholder="Paste lecture text or upload a PDF above…" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-accent/30 focus:border-accent resize-y text-gray-800 placeholder-gray-400">{{ text_value }}</textarea>
+      </div>
+      <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6 mb-6">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Task</label>
+        <select name="task" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-accent/30 focus:border-accent text-gray-800">
+          <option value="summarize" {{ 'selected' if task_value == 'summarize' else '' }}>Summarize</option>
+          <option value="explain" {{ 'selected' if task_value == 'explain' else '' }}>Explain</option>
+          <option value="exam_5" {{ 'selected' if task_value == 'exam_5' else '' }}>5-Mark</option>
+          <option value="exam_10" {{ 'selected' if task_value == 'exam_10' else '' }}>10-Mark</option>
+          <option value="key_points" {{ 'selected' if task_value == 'key_points' else '' }}>Key Points</option>
+        </select>
+        <label class="block text-sm font-medium text-gray-700 mt-4 mb-2">Question (optional)</label>
+        <input type="text" name="question" value="{{ question_value }}" placeholder="Ask a specific question…" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-accent/30 focus:border-accent text-gray-800 placeholder-gray-400">
+        <label class="block text-sm font-medium text-gray-700 mt-4 mb-2">Output language</label>
+        <select name="output_language" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-accent/30 focus:border-accent text-gray-800">
+          <option value="en" {{ 'selected' if output_language == 'en' else '' }}>English</option>
+          <option value="ml" {{ 'selected' if output_language == 'ml' else '' }}>Malayalam</option>
+          <option value="ta" {{ 'selected' if output_language == 'ta' else '' }}>Tamil</option>
+          <option value="hi" {{ 'selected' if output_language == 'hi' else '' }}>Hindi</option>
+        </select>
+      </div>
+      <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-full bg-gradient-to-r from-accent to-cyan-400 text-white font-medium shadow-md hover:opacity-90 transition-opacity">Generate</button>
+    </form>
+    {% if result %}
+    <div class="mt-6 bg-white rounded-2xl shadow-md border border-gray-100 p-6 max-w-2xl mx-auto">
+      <h2 class="text-lg font-semibold text-gray-800 mb-2">Result</h2>
+      <div class="prose prose-sm max-w-none text-gray-700 whitespace-pre-wrap">{{ result.response }}</div>
+      <p class="text-xs text-gray-500 mt-4">Provider: {{ result.provider }} · Language: {{ result.output_language }}</p>
+      <form method="post" action="{{ url_for('create_session_from_text') }}" class="mt-4">
+        <input type="hidden" name="input_text" value="{{ text_value }}">
+        <input type="hidden" name="output_language" value="{{ output_language }}">
+        <button type="submit" class="mt-2 px-4 py-2 rounded-full bg-gray-100 text-gray-700 font-medium hover:bg-gray-200 transition-colors">Start chat with this content</button>
+    <form method="post" action="{{ url_for('home') }}" enctype="multipart/form-data" class="mt-6 max-w-2xl">
+      <label class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-100 text-gray-700 font-medium hover:bg-gray-200 cursor-pointer transition-colors">
+        <input type="file" name="pdf_file" accept=".pdf" class="hidden" required>
+        <span>Use PDF instead</span>
+      </label>
+      <button type="submit" class="ml-2 px-4 py-2 rounded-full border border-gray-200 text-gray-700 font-medium hover:bg-gray-50">Upload PDF</button>
+    </form>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>

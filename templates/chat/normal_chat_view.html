@@ -1,0 +1,16 @@
+<div class="flex flex-col flex-1 min-h-0">
+  {% set chat_title = session.title if session is defined else 'Chat' %}
+  {% set model_indicator = model_indicator | default('EduSense', true) %}
+  {% include 'layout/header.html' %}
+  <div class="flex-1 overflow-y-auto px-4 lg:px-6 py-4 min-h-0" id="messages-container">
+    {% if greeting %}
+    {% include 'components/greeting.html' %}
+    {% endif %}
+    {% include 'chat/messages_list.html' %}
+    <div id="loading-indicator-placeholder"></div>
+    <div id="scroll-anchor" aria-hidden="true"></div>
+  </div>
+  <div class="shrink-0 py-4 lg:py-6 bg-white border-t border-gray-200">
+    {% include 'components/chat_input.html' %}
+  </div>
+</div>

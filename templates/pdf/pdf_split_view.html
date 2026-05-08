@@ -1,0 +1,23 @@
+<div class="flex flex-col lg:flex-row h-full min-h-0 flex-1">
+  <section class="w-full lg:w-1/2 flex flex-col min-h-[50vh] lg:min-h-0 border-b lg:border-b-0 lg:border-r border-gray-200 bg-white">
+    <div class="shrink-0 px-4 py-2 border-b border-gray-100 flex items-center justify-between">
+      <span class="text-sm font-medium text-gray-600">PDF</span>
+      <span class="text-xs text-gray-400" id="pdf-page-indicator">Page 1</span>
+    </div>
+    <div class="flex-1 overflow-auto min-h-0 p-4">
+      {% if pdf_url %}
+      <iframe src="{{ pdf_url }}#toolbar=1" class="w-full h-full min-h-[60vh] rounded-lg border border-gray-200" title="PDF document"></iframe>
+      {% else %}
+      <div class="flex flex-col items-center justify-center h-full min-h-[300px] text-gray-400" id="pdf-placeholder">
+        <p class="text-sm">Upload a PDF to view it here</p>
+        <p class="text-xs mt-1">Or select a file on the right to start</p>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  <section class="w-full lg:w-1/2 flex flex-col min-h-0 bg-gray-50">
+    <div class="flex-1 overflow-y-auto min-h-0 px-4 py-4">
+      {% block pdf_chat_content %}{% endblock %}
+    </div>
+  </section>
+</div>

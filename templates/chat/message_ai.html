@@ -1,0 +1,17 @@
+<div class="flex justify-start mb-4" data-role="assistant">
+  <div class="max-w-[85%] w-full flex gap-2">
+    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-cyan-400 flex-shrink-0 mt-0.5" aria-hidden="true"></div>
+    <div class="flex-1 min-w-0">
+      <div class="bg-white rounded-2xl rounded-tl-md shadow-md border border-gray-100 px-5 py-4">
+        <div class="prose prose-sm max-w-none text-gray-800 message-markdown" data-markdown="{{ content | e }}"></div>
+        <div class="flex items-center gap-2 mt-3 pt-3 border-t border-gray-100">
+          <button type="button" class="copy-btn text-xs text-gray-500 hover:text-accent transition-colors" aria-label="Copy">Copy</button>
+          {% if show_regenerate is defined and show_regenerate %}
+          <button type="button" class="regenerate-btn text-xs text-gray-500 hover:text-accent transition-colors" aria-label="Regenerate">Regenerate</button>
+          {% endif %}
+        </div>
+      </div>
+      <span class="text-xs text-gray-500 mt-1 block">{{ timestamp }}</span>
+    </div>
+  </div>
+</div>

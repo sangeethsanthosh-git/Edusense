@@ -1,0 +1,614 @@
+{% extends "base.html" %}
+
+{% block title %}EduSense - Chat{% endblock %}
+
+{% block extra_css %}
+<style>
+  .chat-header h1 {
+    margin: 0 0 6px;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+
+  .chat-meta {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .chat-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 14px;
+  }
+
+  .chat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .chat-scroll {
+    height: 560px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.86), rgba(255,247,237,0.72));
+    padding: 18px;
+  }
+
+  .chat-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin-bottom: 12px;
+    animation: fadeInMsg 0.25s ease;
+  }
+
+  .chat-row.user {
+    justify-content: flex-end;
+  }
+
+  .chat-row.assistant {
+    justify-content: flex-start;
+  }
+
+  @keyframes fadeInMsg {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .avatar.user {
+    background: rgba(234, 88, 12, 0.14);
+    color: var(--primary-strong);
+  }
+
+  .avatar.ai {
+    background: rgba(15, 118, 110, 0.12);
+    color: var(--accent);
+  }
+
+  .msg {
+    max-width: min(80%, 640px);
+    border-radius: 16px;
+    padding: 10px 12px;
+    white-space: pre-wrap;
+    line-height: 1.55;
+    border: 1px solid transparent;
+  }
+
+  .msg.user {
+    background: linear-gradient(135deg, var(--primary) 0%, #f97316 100%);
+    color: #fff;
+    border-color: transparent;
+  }
+
+  .msg.assistant {
+    background: rgba(255, 255, 255, 0.82);
+    color: #111827;
+    border-color: rgba(122, 95, 65, 0.14);
+  }
+
+  .msg-role {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    opacity: 0.86;
+  }
+
+  .msg-tools {
+    margin-top: 8px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mini-btn {
+    border: 1px solid rgba(17, 24, 39, 0.14);
+    border-radius: 10px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 12px;
+    background: #fff;
+    color: #1f2937;
+  }
+
+  .chat-input-wrap {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.82);
+    padding: 14px;
+  }
+
+  #questionBox {
+    min-height: 90px;
+    max-height: 220px;
+    border: 0;
+    padding: 4px;
+    resize: vertical;
+    outline: none;
+    width: 100%;
+    background: transparent;
+  }
+
+  .chat-actions {
+    margin-top: 8px;
+    justify-content: space-between;
+  }
+
+  .chat-actions .row {
+    gap: 8px;
+  }
+
+  .side-card .field {
+    margin-bottom: 12px;
+  }
+
+  .toggle-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .session-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(234, 88, 12, 0.08);
+    color: var(--primary-strong);
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 1000px) {
+    .chat-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .chat-scroll {
+      height: 460px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .msg {
+      max-width: 92%;
+    }
+
+    .chat-actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .chat-actions .btn {
+      width: 100%;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-card chat-header">
+  <div class="session-pill">Study chat session</div>
+  <h1>{{ session.title }}</h1>
+  <p class="chat-meta">
+    <strong>Language:</strong> {{ session.output_language }} |
+    <strong>Transcript Length:</strong> {{ session.transcript|length }} chars
+  </p>
+  <details style="margin-top:10px;">
+    <summary style="cursor:pointer; font-weight:600;">Show Full Transcript</summary>
+    <div style="margin-top:10px; max-height:180px; overflow:auto; border:1px solid var(--line); background:rgba(255,255,255,0.62); border-radius:14px; padding:10px; white-space:pre-wrap;">
+      {{ session.transcript }}
+    </div>
+  </details>
+</section>
+
+<div class="chat-layout">
+  <section class="page-card chat-card">
+    <div id="chatBox" class="chat-scroll">
+      {% for m in messages %}
+        {% set is_user = (m.role == 'user') %}
+        <div class="chat-row {% if is_user %}user{% else %}assistant{% endif %}">
+          {% if not is_user %}
+            <span class="avatar ai">AI</span>
+          {% endif %}
+
+          <div
+            class="msg {% if is_user %}user{% else %}assistant{% endif %}"
+            {% if m.role == 'assistant' and m.spoken_content %}
+              data-spoken="{{ m.spoken_content|e }}"
+            {% endif %}
+            {% if m.role == 'assistant' %}
+              data-copy="{{ m.content|e }}"
+            {% endif %}
+          >
+            <div class="msg-role">{% if is_user %}You{% else %}EduSense{% endif %}</div>
+            <div>{{ m.content }}</div>
+
+            {% if m.role == 'assistant' and m.provider %}
+              <div class="muted" style="margin-top:6px; font-size:12px;">Provider: {{ m.provider }}</div>
+            {% endif %}
+
+            {% if m.role == 'assistant' %}
+              <div class="msg-tools">
+                <button type="button" class="mini-btn speakMsgBtn">Speak</button>
+                <button type="button" class="mini-btn copyMsgBtn">Copy</button>
+              </div>
+            {% endif %}
+          </div>
+
+          {% if is_user %}
+            <span class="avatar user">You</span>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <form method="POST" id="chatForm" class="chat-input-wrap">
+      <input type="hidden" name="voice_mode" id="voice_mode" value="0">
+      <textarea id="questionBox" name="user_question" placeholder="Ask something about this lecture..."></textarea>
+
+      <div class="chat-actions row">
+        <div class="row">
+          <button type="button" id="voiceStartBtn" class="btn secondary">Mic</button>
+          <button type="button" id="voiceStopBtn" class="btn danger" disabled>Stop</button>
+        </div>
+        <div class="row">
+          <button type="button" id="clearBtn" class="btn secondary">Clear</button>
+          <button type="submit" class="btn primary">Send</button>
+        </div>
+      </div>
+      <p id="voiceStatus" class="muted" style="margin:8px 0 0;"></p>
+    </form>
+  </section>
+
+  <aside class="page-card side-card">
+    <h2 class="section-title">Voice Tools</h2>
+    <p class="section-subtitle">Control speech input and output behavior for this chat.</p>
+
+    <div class="field">
+      <button type="button" id="speakAnswerBtn" class="btn primary" style="width:100%;">Speak Last Answer</button>
+    </div>
+
+    <div class="field">
+      <button type="button" id="stopSpeakBtn" class="btn secondary" style="width:100%;">Stop Speaking</button>
+    </div>
+
+    <div class="field">
+      <label class="toggle-line">
+        <input type="checkbox" id="handsFreeToggle" checked>
+        <span>Hands-Free Auto Speak</span>
+      </label>
+    </div>
+
+    <div class="field">
+      <label class="label" for="voiceModelSelect">Whisper Model</label>
+      <select id="voiceModelSelect" class="select">
+        <option value="auto" selected>Auto (base to small if needed)</option>
+        <option value="base">Base (fast)</option>
+        <option value="small">Small (more accurate)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="label" for="ttsVoiceSelect">Reply Voice</label>
+      <select id="ttsVoiceSelect" class="select">
+        <option value="">Loading voices...</option>
+      </select>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const chatBox = document.getElementById("chatBox");
+if (chatBox) {
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+const handsFreeToggle = document.getElementById("handsFreeToggle");
+const savedHandsFree = localStorage.getItem("edusense_handsfree");
+if (savedHandsFree === "0") handsFreeToggle.checked = false;
+
+handsFreeToggle.addEventListener("change", () => {
+  localStorage.setItem("edusense_handsfree", handsFreeToggle.checked ? "1" : "0");
+});
+
+function cleanForSpeech(text) {
+  if (!text) return "";
+  return text
+    .replace(/[@#$%^&*_=+<>[\]{}|~]/g, " ")
+    .replace(/["'`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getLastAssistantSpoken() {
+  const msgs = document.querySelectorAll(".msg.assistant");
+  if (!msgs.length) return "";
+
+  const last = msgs[msgs.length - 1];
+  const spoken = (last.getAttribute("data-spoken") || "").trim();
+  const copyText = (last.getAttribute("data-copy") || "").trim();
+
+  if (spoken) return spoken;
+  if (copyText) return copyText;
+  return last.innerText.replace("EduSense", "").trim();
+}
+
+const ttsVoiceSelect = document.getElementById("ttsVoiceSelect");
+let availableVoices = [];
+
+function loadVoices() {
+  availableVoices = window.speechSynthesis.getVoices() || [];
+  ttsVoiceSelect.innerHTML = "";
+
+  if (!availableVoices.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "No voices found";
+    ttsVoiceSelect.appendChild(opt);
+    return;
+  }
+
+  const savedVoiceName = localStorage.getItem("edusense_tts_voice") || "";
+
+  availableVoices.forEach((v) => {
+    const opt = document.createElement("option");
+    opt.value = v.name;
+    opt.textContent = `${v.name} (${v.lang})`;
+    if (v.name === savedVoiceName) opt.selected = true;
+    ttsVoiceSelect.appendChild(opt);
+  });
+
+  if (!ttsVoiceSelect.value) {
+    ttsVoiceSelect.value = availableVoices[0].name;
+    localStorage.setItem("edusense_tts_voice", availableVoices[0].name);
+  }
+}
+
+ttsVoiceSelect.addEventListener("change", () => {
+  localStorage.setItem("edusense_tts_voice", ttsVoiceSelect.value);
+});
+
+window.speechSynthesis.onvoiceschanged = loadVoices;
+setTimeout(loadVoices, 400);
+
+function speakText(text) {
+  if (!text) return;
+
+  text = cleanForSpeech(text);
+  if (!text) return;
+
+  window.speechSynthesis.cancel();
+
+  const utter = new SpeechSynthesisUtterance(text);
+  const lang = "{{ session.output_language }}";
+  const langMap = {
+    en: "en-US",
+    hi: "hi-IN",
+    ta: "ta-IN",
+    ml: "ml-IN",
+    auto: "en-US"
+  };
+  utter.lang = langMap[lang] || "en-US";
+
+  const chosenName = localStorage.getItem("edusense_tts_voice") || "";
+  const voiceObj = availableVoices.find((v) => v.name === chosenName);
+  if (voiceObj) utter.voice = voiceObj;
+
+  utter.rate = 1;
+  utter.pitch = 1;
+  window.speechSynthesis.speak(utter);
+}
+
+document.getElementById("speakAnswerBtn").addEventListener("click", () => {
+  const text = getLastAssistantSpoken();
+  if (!text) {
+    alert("No assistant reply found yet.");
+    return;
+  }
+  speakText(text);
+});
+
+document.getElementById("stopSpeakBtn").addEventListener("click", () => {
+  window.speechSynthesis.cancel();
+});
+
+document.querySelectorAll(".speakMsgBtn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const msg = btn.closest(".msg.assistant");
+    if (!msg) return;
+    const spoken = (msg.getAttribute("data-spoken") || "").trim();
+    const txt = spoken || (msg.getAttribute("data-copy") || "").trim();
+    speakText(txt);
+  });
+});
+
+document.querySelectorAll(".copyMsgBtn").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const msg = btn.closest(".msg.assistant");
+    if (!msg) return;
+    const textToCopy = (msg.getAttribute("data-copy") || "").trim();
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = "Copy"; }, 900);
+    } catch (err) {
+      console.error(err);
+    }
+  });
+});
+
+let voiceRecorder;
+let voiceChunks = [];
+let voiceStream = null;
+
+const voiceStartBtn = document.getElementById("voiceStartBtn");
+const voiceStopBtn = document.getElementById("voiceStopBtn");
+const voiceStatus = document.getElementById("voiceStatus");
+const questionBox = document.getElementById("questionBox");
+const chatForm = document.getElementById("chatForm");
+const voiceModeHidden = document.getElementById("voice_mode");
+
+async function getVoiceStream() {
+  const constraints = {
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true
+    }
+  };
+  return await navigator.mediaDevices.getUserMedia(constraints);
+}
+
+chatForm.addEventListener("submit", () => {
+  voiceModeHidden.value = "0";
+});
+
+voiceStartBtn.addEventListener("click", async () => {
+  try {
+    window.speechSynthesis.cancel();
+
+    voiceStatus.textContent = "Requesting microphone...";
+    voiceStream = await getVoiceStream();
+    voiceChunks = [];
+
+    let options = {};
+    if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
+      options = { mimeType: "audio/webm;codecs=opus" };
+    } else if (MediaRecorder.isTypeSupported("audio/webm")) {
+      options = { mimeType: "audio/webm" };
+    }
+
+    voiceRecorder = new MediaRecorder(voiceStream, options);
+
+    voiceRecorder.ondataavailable = (event) => {
+      if (event.data.size > 0) voiceChunks.push(event.data);
+    };
+
+    voiceRecorder.onstart = () => {
+      voiceStatus.textContent = "Listening... speak your question clearly.";
+    };
+
+    voiceRecorder.onstop = async () => {
+      if (voiceStream) {
+        voiceStream.getTracks().forEach((track) => track.stop());
+        voiceStream = null;
+      }
+
+      voiceStatus.textContent = "Transcribing voice...";
+
+      const mime = voiceRecorder.mimeType || "audio/webm";
+      const blob = new Blob(voiceChunks, { type: mime });
+
+      if (blob.size < 1500) {
+        voiceStatus.textContent = "Voice too short / empty. Try again.";
+        return;
+      }
+
+      try {
+        const formData = new FormData();
+        formData.append("audio", blob, "voice_question.weba");
+
+        const lang = "{{ session.output_language }}";
+        formData.append("lang", lang || "auto");
+
+        const modelChoice = document.getElementById("voiceModelSelect").value;
+        formData.append("voice_model", modelChoice);
+
+        const res = await fetch("/transcribe_audio", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await res.json();
+
+        if (!data.success) {
+          voiceStatus.textContent = "Failed: " + (data.error || "Unknown error");
+          return;
+        }
+
+        const transcript = (data.transcript || "").trim();
+        const usedModel = data.model_used || "base";
+
+        if (!transcript) {
+          voiceStatus.textContent = "Transcribed but empty text.";
+          return;
+        }
+
+        questionBox.value = transcript;
+        voiceStatus.textContent = `Transcribed (model: ${usedModel}). Sending...`;
+        localStorage.setItem("edusense_autospeak", "1");
+        voiceModeHidden.value = "1";
+        chatForm.requestSubmit();
+
+      } catch (err) {
+        console.error(err);
+        voiceStatus.textContent = "Error: " + err.message;
+      }
+    };
+
+    voiceRecorder.start();
+    voiceStartBtn.disabled = true;
+    voiceStopBtn.disabled = false;
+
+  } catch (err) {
+    console.error(err);
+    voiceStatus.textContent = "Microphone not available / permission denied.";
+    alert("Microphone permission denied or microphone not available.");
+  }
+});
+
+voiceStopBtn.addEventListener("click", () => {
+  if (voiceRecorder && voiceRecorder.state !== "inactive") {
+    voiceRecorder.stop();
+  }
+  voiceStartBtn.disabled = false;
+  voiceStopBtn.disabled = true;
+  voiceStatus.textContent = "Processing...";
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  questionBox.value = "";
+  questionBox.focus();
+});
+
+setTimeout(() => {
+  const shouldAutoSpeak = localStorage.getItem("edusense_autospeak") === "1";
+  const handsFreeOn = localStorage.getItem("edusense_handsfree") !== "0";
+
+  if (shouldAutoSpeak && handsFreeOn) {
+    const text = getLastAssistantSpoken();
+    if (text) speakText(text);
+  }
+
+  localStorage.setItem("edusense_autospeak", "0");
+}, 700);
+</script>
+{% endblock %}
